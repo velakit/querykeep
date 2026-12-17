@@ -1,0 +1,284 @@
+---
+/**
+ * Static timing diagram: one lane per query (or per provider), segments by phase.
+ *
+ * <TimingLanes
+ *   span={10}
+ *   unit="s"
+ *   lanes={[
+ *     { label: 'stop-A', segments: [{ from: 0, to: 1.2, kind: 'fetching' }] },
+ *     { label: 'transport', segments: [{ from: 4, to: 7, kind: 'cooldown', note: 'Retry-After: 3' }] },
+ *   ]}
+ *   markers={[{ at: 4, label: '429' }]}
+ *   caption="What the reader should notice."
+ * />
+ */
+export type Kind = 'waiting' | 'fetching' | 'backoff' | 'cooldown' | 'success' | 'idle';
+
+interface Segment {
+  from: number;
+  to: number;
+  kind: Kind;
+  note?: string;
+}
+
+interface Lane {
+  label: string;
+  segments: Segment[];
+}
+
+interface Marker {
+  at: number;
+  label: string;
+}
+
+interface Props {
+  lanes: Lane[];
+  span: number;
+  unit?: string;
+  markers?: Marker[];
+  caption?: string;
+  legend?: boolean;
+}
+
+const { lanes, span, unit = 's', markers = [], caption, legend = true } = Astro.props;
+const pct = (value: number) => `${(value / span) * 100}%`;
+const used = new Set(lanes.flatMap((lane) => lane.segments.map((segment) => segment.kind)));
+const order: Kind[] = ['waiting', 'fetching', 'success', 'backoff', 'cooldown', 'idle'];
+const ticks = Array.from({ length: Math.floor(span) + 1 }, (_, index) => index);
+const describe = (lane: Lane) =>
+  `${lane.label}: ` +
+  lane.segments
+    .map((segment) => `${segment.kind} from ${segment.from}${unit} to ${segment.to}${unit}`)
+    .join(', ');
+---
+
+<figure class="qk-lanes not-content">
+  <div class="grid" role="img" aria-label={lanes.map(describe).join('. ')} style={`--cols:${span}`}>
+    {
+      lanes.map((lane) => (
+        <div class="lane">
+          <span class="label">{lane.label}</span>
+          <span class="track">
+            {lane.segments.map((segment) => (
+              <span
+                class={`seg ${segment.kind}`}
+                style={`left:${pct(segment.from)};width:${pct(segment.to - segment.from)}`}
+                title={segment.note ?? segment.kind}
+              >
+                {segment.note && (
+                  <span
+                    class:list={[
+                      'note',
+                      { outside: (segment.to - segment.from) / span < segment.note.length * 0.012 },
+                    ]}
+                  >
+                    {segment.note}
+                  </span>
+                )}
+              </span>
+            ))}
+            {markers.map((marker) => (
+              <span class="marker" style={`left:${pct(marker.at)}`} />
+            ))}
+          </span>
+        </div>
+      ))
+    }
+    <div class="lane axis">
+      <span class="label" />
+      <span class="track">
+        {
+          ticks.map((tick) => (
+            <span class="tick" style={`left:${pct(tick)}`}>
+              {tick}
+              {tick === 0 ? unit : ''}
+            </span>
+          ))
+        }
+        {
+          markers.map((marker) => (
+            <span class="marker-label" style={`left:${pct(marker.at)}`}>
+              {marker.label}
+            </span>
+          ))
+        }
+      </span>
+    </div>
+  </div>
+  {
+    legend && (
+      <ul class="legend">
+        {order
+          .filter((kind) => used.has(kind))
+          .map((kind) => (
+            <li>
+              <span class={`swatch ${kind}`} />
+              {kind}
+            </li>
+          ))}
+      </ul>
+    )
+  }
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .qk-lanes {
+    margin: 1.5rem 0;
+    padding: 1rem 1rem 0.75rem;
+    background: var(--qk-panel);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+
+  .grid {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 28rem;
+  }
+
+  .lane {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .label {
+    font-family: var(--sl-font-mono);
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-3);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track {
+    position: relative;
+    height: 1.1rem;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--qk-grid) 0 1px,
+      transparent 1px calc(100% / var(--cols, 10))
+    );
+  }
+
+  .axis .track {
+    background: none;
+    height: 1.4rem;
+  }
+
+  .seg {
+    position: absolute;
+    top: 0.2rem;
+    bottom: 0.2rem;
+    border-radius: 2px;
+    min-width: 3px;
+  }
+
+  .waiting,
+  .swatch.waiting {
+    background: var(--qk-phase-waiting);
+  }
+  .fetching,
+  .swatch.fetching {
+    background: var(--qk-phase-fetching);
+  }
+  .backoff,
+  .swatch.backoff {
+    background: var(--qk-phase-backoff);
+  }
+  .success,
+  .swatch.success {
+    background: var(--qk-phase-success);
+  }
+  .idle,
+  .swatch.idle {
+    background: var(--qk-phase-idle);
+  }
+  .cooldown,
+  .swatch.cooldown {
+    background: repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--qk-phase-cooldown) 55%, transparent) 0 4px,
+      transparent 4px 8px
+    );
+    outline: 1px solid color-mix(in srgb, var(--qk-phase-cooldown) 60%, transparent);
+  }
+
+  .note {
+    position: absolute;
+    left: 0.35rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--sl-font-mono);
+    font-size: 0.62rem;
+    line-height: 1;
+    color: var(--sl-color-white);
+    white-space: nowrap;
+  }
+
+  .note.outside {
+    left: calc(100% + 0.35rem);
+    color: var(--sl-color-gray-2);
+  }
+
+  .marker {
+    position: absolute;
+    top: -0.2rem;
+    bottom: -0.2rem;
+    width: 0;
+    border-left: 1px dashed var(--qk-phase-backoff);
+  }
+
+  .tick,
+  .marker-label {
+    position: absolute;
+    top: 0.1rem;
+    transform: translateX(-50%);
+    font-family: var(--sl-font-mono);
+    font-size: 0.65rem;
+    color: var(--sl-color-gray-4);
+  }
+
+  .marker-label {
+    top: 0.7rem;
+    color: var(--qk-phase-backoff);
+    font-weight: 600;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    list-style: none;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    font-family: var(--sl-font-mono);
+    font-size: 0.7rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.55rem;
+    border-radius: 2px;
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--sl-color-gray-3);
+  }
+</style>

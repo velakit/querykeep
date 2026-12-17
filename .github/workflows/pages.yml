@@ -27,7 +27,7 @@ jobs:
           path: .
           node-version: 24
           package-manager: bun@1.3.11
-          build-cmd: bun run --filter docs build
+          build-cmd: bun run --filter @velakit/querykeep build && bun run --filter docs build
           out-dir: apps/docs/dist
 
   deploy:

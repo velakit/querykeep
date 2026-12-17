@@ -1,0 +1,77 @@
+---
+title: Playground
+description: Watch admission, phases, retries, and cooldown on a simulated source in your browser.
+---
+
+import Playground from '../../../components/playground/Playground.astro';
+
+This playground runs a real Querykeep client against a fake source in your browser, so you can see how [admission](/concepts/admission/) spaces, queues, and pauses cycles.
+
+<Playground />
+
+Each lane is one query. The amber line is now. The two lanes at the bottom are providers: they show the start spacing and the cooldown that hold back the next attempt, and the permits in use.
+
+## What to try
+
+- **Queue tickets.** Set `transport.concurrency` to 1, press **Apply: new client**, then **Refresh all**. The four stops wait in `waiting` (lilac) and fetch one at a time. `north` runs on the `alerts` provider and does not wait.
+- **Send a 429.** Press **Send 429**. One attempt fails with `Retry-After: 5`, and the `transport` lane shows a hatched cooldown 5 seconds into the future. The retry sits in `waiting` until the cooldown ends. `north` keeps polling.
+- **Spread the starts.** Set `transport.minIntervalMs` to 2000, apply, and press **Refresh all**. Attempt starts on `transport` are 2 seconds apart, even when permits are free.
+- **Keep the last snapshot.** Set the failure rate to 80%. Attempts fail, `backoff` (red) appears between them, and some cycles end with `cycleFailed`. The row keeps its snapshot, and its age grows until a later cycle succeeds.
+- **Drop a trigger.** Pause `stop-A`, then press its **Refresh**. `refresh()` returns `false` and `events$` reports `triggerSkipped · cannotRun`. Resume runs one cycle at once.
+
+## How it is built
+
+The client limits come from the controls. Concurrency, provider limits, and the interval are fixed when you create a client, so **Apply** calls `client.dispose()` and creates a new one.
+
+```ts
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
+
+const client = createQueryClient({
+  concurrency: settings.concurrency,
+  providers: {
+    transport: {
+      concurrency: settings.transportConcurrency,
+      minIntervalMs: settings.minIntervalMs,
+    },
+    alerts: { concurrency: 1 },
+  },
+  defaults: {
+    intervalMs: settings.intervalMs,
+    timeoutMs: 4_000,
+    admissionTimeoutMs: 12_000,
+    retry: {
+      maxAttempts: 3,
+      delayMs: exponentialBackoff({ baseMs: 600, capMs: 2_400, jitter: 'none' }),
+    },
+  },
+});
+```
+
+Each `queryFn` reads the fake source, which returns a real `Response`. On a `429`, the `queryFn` parses `Retry-After` and calls `client.cooldown` before it throws, so the retry waits in admission instead of hitting the source again.
+
+```ts
+async function get<T>(provider: Provider, path: string, signal: AbortSignal): Promise<T> {
+  const response = await sources[provider].fetch(path, { signal });
+
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('Retry-After') ?? '5');
+
+    client.cooldown(provider, seconds * 1_000);
+    throw new RateLimitedError(seconds);
+  }
+
+  if (!response.ok) throw new HttpError(response.status);
+
+  return (await response.json()) as T;
+}
+
+const departures = STOPS.map((stopId) =>
+  client.query<Departure[]>({
+    key: ['departures', stopId],
+    provider: 'transport',
+    queryFn: ({ signal }) => get('transport', `/departures/${stopId}`, signal),
+  }),
+);
+```
+
+The lanes subscribe to `state$` for phases and to `events$` for successes, failures, and skipped triggers. The client does not publish its admission state, so the provider lanes are drawn from `attemptStarted` and from each `429`. See [Retry after a 429](/guides/rate-limits/) for the pattern in an application.

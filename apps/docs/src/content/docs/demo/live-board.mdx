@@ -1,0 +1,62 @@
+---
+title: Live TfL board
+description: Live London departure boards that poll Transport for London through one Querykeep client and keep the last good snapshot when a cycle fails.
+tableOfContents: false
+---
+
+import TflBoard from '../../../components/tfl/TflBoard.astro';
+
+These boards poll the Transport for London (TfL) Unified API from your browser and show that one [client](/concepts/admission/) shares a rate-limited source politely and keeps each last good [snapshot](/concepts/state/) on screen through failures.
+
+<TflBoard />
+
+## What to try
+
+- **Press "Refresh all".** Each board starts a cycle. The `tfl` provider admits two at a time with 800 ms start spacing, so one board shows `waiting` before it moves to `fetching`.
+- **Turn on "Simulate offline", then press "Refresh all".** Each `queryFn` throws without a request. The status strip shows `backoff` and the retry countdown, then the last error. The rows and the countdown stay, and the board shows "Stale".
+- **Turn "Simulate offline" off.** The next cycle succeeds, the error clears, and "updated" resets.
+- **Switch to another tab for a minute.** `enabled$` turns false, the strip shows `paused`, and the request counter stops. When you come back, each query runs one cycle at once.
+- **Pick another stop in a board's header.** The board disposes its query and creates one for the new key. A stop on another board is disabled, because a client holds one live query per key.
+
+## How it is built
+
+One client owns the limits. Each board is one query on the `tfl` provider, with a 30-second interval that matches TfL's cache. The full source is in `apps/docs/src/components/tfl/`.
+
+```ts
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
+
+const client = createQueryClient({
+  providers: { tfl: { concurrency: 2, minIntervalMs: 800 } },
+  defaults: {
+    intervalMs: 30_000,
+    timeoutMs: 10_000,
+    admissionTimeoutMs: 90_000, // long enough to wait out a cooldown
+    retry: {
+      maxAttempts: 3,
+      delayMs: exponentialBackoff({ baseMs: 2_000, capMs: 10_000, jitter: 'full' }),
+      shouldRetry: (error) => !(error instanceof HttpError && error.status < 500),
+    },
+  },
+});
+
+const departures = client.query({
+  key: ['departures', '940GZZLUKSX'],
+  provider: 'tfl',
+  enabled$: pageVisible$,
+  queryFn: async ({ signal }) => {
+    const response = await fetch(arrivalsUrl('940GZZLUKSX'), { signal });
+
+    if (response.status === 429) client.cooldown('tfl', retryAfterMs(response) ?? 60_000);
+    if (!response.ok) throw new HttpError(response.status);
+
+    return toBoard(await response.json());
+  },
+});
+```
+
+`HttpError`, `arrivalsUrl`, `retryAfterMs`, `toBoard`, and `pageVisible$` are small helpers in the demo source. Each board renders `departures.state$`: rows from `snapshot`, the strip from `phase`, `receivedAt`, and `error`. Between cycles, the minutes count down locally from each `expectedArrival`. See [Retry after a 429](/guides/rate-limits/) for the cooldown pattern.
+
+<small>
+  Powered by TfL Open Data. Contains OS data © Crown copyright and database rights 2016 and Geomni
+  UK Map data © and database rights [2019].
+</small>

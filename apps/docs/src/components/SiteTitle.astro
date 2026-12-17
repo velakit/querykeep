@@ -1,0 +1,73 @@
+---
+// Split-flap wordmark. Replaces Starlight's SiteTitle.
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const letters = [...siteTitle.toUpperCase()];
+---
+
+<a href={siteTitleHref} class="site-title" aria-label={siteTitle}>
+  <span class="flaps" aria-hidden="true">
+    {letters.map((letter, index) => <span class="flap" style={`--i:${index}`}>{letter}</span>)}
+  </span>
+</a>
+
+<style>
+  .site-title {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    min-width: 0;
+  }
+
+  .flaps {
+    display: flex;
+    gap: 2px;
+  }
+
+  .flap {
+    position: relative;
+    display: inline-block;
+    width: 1.05rem;
+    line-height: 1.55rem;
+    text-align: center;
+    font-family: var(--qk-font-board);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--qk-board-fg);
+    background: var(--qk-board-bg);
+    border: 1px solid #2c2d31;
+    border-radius: 3px;
+  }
+
+  .site-title:hover .flap {
+    animation: flip 0.45s cubic-bezier(0.3, 0.7, 0.4, 1);
+    animation-delay: calc(var(--i) * 40ms);
+  }
+
+  .flap::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  @keyframes flip {
+    50% {
+      transform: rotateX(90deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-title:hover .flap {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .flap {
+      width: 0.9rem;
+      font-size: 0.85rem;
+      line-height: 1.35rem;
+    }
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+// Numbered tutorial steps. Wrap one Markdown ordered list:
+//
+// <Steps>
+//
+// 1. Install the package.
+// 2. Create a client.
+//
+// </Steps>
+//
+// Same look as Starlight's <Steps>, without its native Markdown dependency.
+---
+
+<div class="qk-steps"><slot /></div>
+
+<style>
+  .qk-steps :global(> ol) {
+    --bullet-size: 1.85rem;
+    counter-reset: qk-step;
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .qk-steps :global(> ol > li) {
+    counter-increment: qk-step;
+    position: relative;
+    padding-inline-start: calc(var(--bullet-size) + 1rem);
+    padding-bottom: 1.25rem;
+    min-height: calc(var(--bullet-size) + 1rem);
+  }
+
+  .qk-steps :global(> ol > li + li) {
+    margin-top: 0;
+  }
+
+  .qk-steps :global(> ol > li)::before {
+    content: counter(qk-step);
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: var(--bullet-size);
+    height: var(--bullet-size);
+    display: grid;
+    place-items: center;
+    font-family: var(--qk-font-board);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--qk-board-fg);
+    background: var(--qk-board-bg);
+    border: 1px solid #2c2d31;
+    border-radius: 4px;
+  }
+
+  .qk-steps :global(> ol > li)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--bullet-size) / 2 - 0.5px);
+    top: calc(var(--bullet-size) + 0.35rem);
+    bottom: 0.35rem;
+    width: 1px;
+    background: var(--sl-color-hairline-light);
+  }
+
+  .qk-steps :global(> ol > li:last-child)::after {
+    display: none;
+  }
+
+  .qk-steps :global(> ol > li > :first-child) {
+    margin-top: 0.15rem;
+  }
+</style>

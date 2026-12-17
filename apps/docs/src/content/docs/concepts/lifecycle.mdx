@@ -1,0 +1,155 @@
+---
+title: How a query runs
+description: Triggers, cycles, attempts, backoff, and phases, and why a busy trigger is dropped.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import TimingLanes from '../../../components/TimingLanes.astro';
+
+A polling loop has to answer the same questions every time: what happens when the timer fires while a request is still running, how often a failure is retried, and what the screen shows in the meantime. Querykeep answers them once, the same way for every query. This page explains that model.
+
+## The model
+
+A [query](/reference/query/) turns triggers into cycles, and cycles into state.
+
+1. A **trigger** asks for a cycle: the interval timer, `refresh()`, or a value on `refreshOn$`.
+2. If the query can run and no cycle is in progress, a **cycle** starts. Otherwise the trigger is dropped.
+3. The cycle asks [admission](/concepts/admission/) for a permit. The phase is `waiting`.
+4. Admission grants the permit and calls your `queryFn`. This call is one **attempt**. The phase is `fetching`.
+5. If the attempt fails and attempts remain, the cycle waits for the retry delay in `backoff`, then goes back to step 3.
+6. The cycle ends. A success replaces the snapshot. A failure sets `error` and keeps the snapshot. The phase returns to `idle`.
+
+Every change along the way is published on `state$`. Readers see the phase, the error, and the snapshot in one object.
+
+## One cycle at a time
+
+A query runs at most one cycle at a time. A trigger that arrives during a cycle is dropped and reported as `triggerSkipped` with reason `busy`. The cycle includes admission and backoff, not only the fetch.
+
+Here `stop-A` polls every 5 seconds, and the second response takes 7 seconds:
+
+<TimingLanes
+  span={20}
+  lanes={[
+    {
+      label: 'stop-A',
+      segments: [
+        { from: 0, to: 1.4, kind: 'fetching' },
+        { from: 1.4, to: 1.6, kind: 'success' },
+        { from: 5, to: 12, kind: 'fetching', note: 'slow response' },
+        { from: 12, to: 12.2, kind: 'success' },
+        { from: 15, to: 16.2, kind: 'fetching' },
+        { from: 16.2, to: 16.4, kind: 'success' },
+      ],
+    },
+  ]}
+  markers={[
+    { at: 5, label: 'tick' },
+    { at: 10, label: 'busy' },
+    { at: 15, label: 'tick' },
+  ]}
+  caption="The tick at 10 s arrives while the cycle from 5 s is still fetching. It is skipped. The tick at 15 s runs on schedule, and nothing replays the skipped one."
+/>
+
+<Aside type="caution" title="Busy triggers are dropped, not queued">
+  A `refresh()` during a cycle returns `false` and does nothing else. Querykeep does not queue it
+  and does not run a trailing cycle afterwards. A slow source therefore cannot build a backlog of
+  requests, and the next result is never older than the cycle that is already running.
+</Aside>
+
+If you need to know whether your request started a cycle, read the return value: `refresh()` returns `true` only when it delivered a trigger.
+
+## Retries and backoff
+
+A cycle makes up to `retry.maxAttempts` attempts. The first attempt counts. Between attempts the cycle waits `retry.delayMs` in the `backoff` phase. Each retry then asks admission again, so it respects the same concurrency, [start spacing](/concepts/admission/#start-spacing), and cooldown as a first attempt.
+
+This query retries twice with an exponential delay:
+
+```ts
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
+
+const client = createQueryClient({
+  providers: { transport: { minIntervalMs: 1_000 } },
+});
+
+const departures = client.query({
+  key: ['departures', 'stop-A'],
+  provider: 'transport',
+  intervalMs: 5_000,
+  retry: {
+    maxAttempts: 3,
+    delayMs: exponentialBackoff({ baseMs: 1_000, capMs: 8_000, jitter: 'none' }),
+  },
+  queryFn: ({ signal }) => fetchDepartures('stop-A', signal),
+});
+```
+
+`fetchDepartures` is the helper from the [Quickstart](/start/quickstart/). Suppose the source answers 503 twice, then succeeds:
+
+<TimingLanes
+  span={6}
+  lanes={[
+    {
+      label: 'stop-A',
+      segments: [
+        { from: 0, to: 0.6, kind: 'fetching' },
+        { from: 0.6, to: 1.6, kind: 'backoff', note: '1 s' },
+        { from: 1.6, to: 2.2, kind: 'fetching' },
+        { from: 2.2, to: 4.2, kind: 'backoff', note: '2 s' },
+        { from: 4.2, to: 5, kind: 'fetching' },
+        { from: 5, to: 5.15, kind: 'success' },
+      ],
+    },
+  ]}
+  markers={[
+    { at: 0.6, label: '503' },
+    { at: 2.2, label: '503' },
+  ]}
+  caption="One cycle, three attempts. The first retry waits 1 s, the second 2 s. Admission grants each retry at once here, so the waiting phase is too short to see."
+/>
+
+What a reader of `state$` sees during that cycle:
+
+| Time  | `phase`    | `error`       | `snapshot`              |
+| ----- | ---------- | ------------- | ----------------------- |
+| 0 s   | `fetching` | `undefined`   | The previous departures |
+| 0.6 s | `backoff`  | The 503 error | The previous departures |
+| 1.6 s | `fetching` | The 503 error | The previous departures |
+| 2.2 s | `backoff`  | The 503 error | The previous departures |
+| 5 s   | `idle`     | `undefined`   | The new departures      |
+
+The error is visible as soon as an attempt fails, so a screen can show "retrying" next to the old departures. The snapshot never disappears because of a failure.
+
+If the third attempt had failed too, the cycle would end `idle` with the 503 on `error`. The next tick starts a new cycle with a fresh set of attempts. Use `shouldRetry` to end a cycle early for errors that a retry cannot fix, such as a 404.
+
+## Phases
+
+| Phase      | The cycle is…                                       |
+| ---------- | --------------------------------------------------- |
+| `idle`     | not running.                                        |
+| `waiting`  | holding a ticket in admission.                      |
+| `fetching` | inside an attempt: `queryFn` was called.            |
+| `backoff`  | waiting for the retry delay after a failed attempt. |
+
+The [transition table](/reference/state-and-events/#transitions) lists every move between them.
+
+## The interval timer
+
+The timer starts when the query starts running. It fires at once, then every `intervalMs` from that moment. It does not wait for a cycle to finish, so a cycle longer than `intervalMs` causes skipped ticks, as in the first diagram.
+
+The timer stops while the query is paused or its gate is closed. When the query runs again, a new timer starts and the first cycle runs at once. Ticks missed while stopped are not replayed. See [Owners and control](/concepts/control/).
+
+With `intervalMs: false` there is no repeating timer. The query runs one cycle when it starts, then only on `refresh()` or `refreshOn$`.
+
+## Admission failures end the cycle
+
+When admission cannot grant a permit, the cycle ends at once with an [admission error](/reference/errors/#admission-errors) on `state.error`. `queryFn` was not called, so this is not an attempt and is not retried. The next trigger starts a new cycle.
+
+## Rules
+
+- One cycle per query at a time. Busy triggers are dropped with reason `busy`.
+- Triggers while paused or blocked are dropped with reason `cannotRun`.
+- `maxAttempts` includes the first attempt. Every attempt, retries included, goes through admission.
+- A failure keeps the snapshot. Only a success clears `error`.
+- The interval timer restarts when the query starts running. Missed ticks are not replayed.
+
+The full list is in the [Query reference](/reference/query/).

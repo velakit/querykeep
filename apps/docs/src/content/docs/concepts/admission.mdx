@@ -1,0 +1,175 @@
+---
+title: Admission
+description: How one client shares concurrency, start spacing, and cooldown across its queries.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import TimingLanes from '../../../components/TimingLanes.astro';
+
+Ten stops that each run their own timer hit the transit API at the same moment, and the API answers with 429. Admission is the client's coordinator that prevents this. Every attempt of every query on a client asks admission first, so the client can cap concurrency, space out starts, and hold back one provider while the others continue.
+
+## One queue, four checks
+
+Think of a ticket counter with a few windows. Each attempt takes a ticket. A ticket is **eligible** when all four checks pass:
+
+1. **Client capacity.** Fewer than `concurrency` attempts are in flight on the client.
+2. **Provider capacity.** Fewer than the provider's `concurrency` attempts are in flight for that provider.
+3. **Key.** No attempt for the same key is in flight.
+4. **Not-before time.** The provider's not-before time has passed. [Start spacing](#start-spacing) and [cooldown](#cooldown) both move it.
+
+An eligible ticket is granted a **permit** and `queryFn` is called. While a ticket waits, the query's phase is `waiting`. The permit returns when the `queryFn` promise settles, and the next eligible ticket can go.
+
+A **provider** is a named group of queries that share limits, one per upstream API. You declare providers on the client and name one on each query:
+
+```ts
+import { createQueryClient } from '@velakit/querykeep';
+
+const client = createQueryClient({
+  concurrency: 4,
+  providers: {
+    transport: { concurrency: 2, minIntervalMs: 1_000 },
+    weather: {},
+  },
+});
+
+for (const stopId of ['stop-A', 'stop-B', 'stop-C']) {
+  client.query({
+    key: ['departures', stopId],
+    provider: 'transport',
+    queryFn: ({ signal }) => fetchDepartures(stopId, signal),
+  });
+}
+
+client.query({
+  key: ['weather', 'city-centre'],
+  provider: 'weather',
+  queryFn: ({ signal }) => fetchWeather('city-centre', signal),
+});
+```
+
+`fetchDepartures` is the version from [Share a rate-limited source](/start/share-a-source/): on a 429 it calls `client.cooldown('transport', ms)` and throws. `fetchWeather` is any function that returns a promise.
+
+## A 429 on one provider
+
+All four queries start at 0 s. `stop-B` gets a 429 with `Retry-After: 3`:
+
+<TimingLanes
+  span={8}
+  lanes={[
+    {
+      label: 'stop-A',
+      segments: [
+        { from: 0, to: 1.4, kind: 'fetching' },
+        { from: 1.4, to: 1.55, kind: 'success' },
+      ],
+    },
+    {
+      label: 'stop-B',
+      segments: [
+        { from: 0, to: 1, kind: 'waiting' },
+        { from: 1, to: 1.8, kind: 'fetching' },
+        { from: 1.8, to: 2.8, kind: 'backoff' },
+        { from: 2.8, to: 5.8, kind: 'waiting' },
+        { from: 5.8, to: 6.6, kind: 'fetching' },
+        { from: 6.6, to: 6.75, kind: 'success' },
+      ],
+    },
+    {
+      label: 'stop-C',
+      segments: [
+        { from: 0, to: 4.8, kind: 'waiting' },
+        { from: 4.8, to: 5.6, kind: 'fetching' },
+        { from: 5.6, to: 5.75, kind: 'success' },
+      ],
+    },
+    {
+      label: 'weather',
+      segments: [
+        { from: 0, to: 0.7, kind: 'fetching' },
+        { from: 0.7, to: 0.85, kind: 'success' },
+        { from: 3, to: 3.6, kind: 'fetching', note: 'refresh()' },
+        { from: 3.6, to: 3.75, kind: 'success' },
+      ],
+    },
+    {
+      label: 'transport',
+      segments: [{ from: 1.8, to: 4.8, kind: 'cooldown', note: 'Retry-After: 3' }],
+    },
+  ]}
+  markers={[{ at: 1.8, label: '429' }]}
+  caption="Spacing puts transport starts at 0 s and 1 s. The 429 at 1.8 s sets a cooldown until 4.8 s. stop-C and the stop-B retry wait for it; weather does not."
+/>
+
+Step by step:
+
+- **0 s.** `stop-A` and `weather` start. `stop-B` and `stop-C` are eligible by capacity, but `minIntervalMs: 1_000` sets the transport not-before time to 1 s.
+- **1 s.** `stop-B` starts and moves the not-before time to 2 s. `stop-C` waits for it.
+- **1.8 s.** `stop-B` gets a 429. Its `queryFn` calls `client.cooldown('transport', 3_000)`, which moves the not-before time to 4.8 s, then throws. The cycle enters `backoff` for the default 1 second.
+- **2.8 s.** The `stop-B` retry asks admission again and queues behind `stop-C`.
+- **3 s.** A `refresh()` on `weather` starts at once. The transport cooldown does not apply to another provider.
+- **4.8 s.** The cooldown ends. `stop-C` was first in the queue, so it starts first. Spacing holds the `stop-B` retry until 5.8 s.
+
+`stop-A` kept its snapshot the whole time. `stop-B` kept its previous snapshot and showed the 429 on `state.error` until the retry succeeded.
+
+## Start spacing
+
+`minIntervalMs` is the minimum gap between two attempt starts for one provider. Each grant moves the provider's not-before time to at least `elapsed() + minIntervalMs`. It spaces starts, not completions: a slow response does not delay the next start.
+
+Spacing applies to retries too, because every attempt goes through admission.
+
+## Cooldown
+
+`client.cooldown(provider, delayMs)` sets the provider's not-before time to `delayMs` from now. Call it from `queryFn` when the source tells you to slow down, with the delay you parsed from `Retry-After`. The [rate-limit guide](/guides/rate-limits/) shows the parsing.
+
+A cooldown only extends. If two attempts get a 429 with different `Retry-After` values, the later end time wins, whatever order the calls arrive in. That way a short header that arrives late cannot cut a long cooldown short.
+
+Cooldown does not touch attempts already in flight. It only holds back the next starts for that provider.
+
+## The first eligible ticket goes first
+
+The queue is first-in, first-out among eligible tickets. Admission scans from the front and grants every ticket that passes the four checks. A ticket that fails a check stays in place and does not hold back the tickets behind it.
+
+This is why a provider in cooldown does not stall the client. In the scenario above, the transport tickets wait while `weather` passes them.
+
+## A full queue
+
+The queue holds at most `maxQueued` tickets, 256 by default. A cycle that needs to wait when the queue is full fails at once with `AdmissionOverflowError`.
+
+A ticket that is eligible on arrival does not need a queue slot, even when the queue is full of tickets that cannot start. It does not jump an earlier queued ticket that is also eligible. In that case it needs a slot like any other.
+
+## Two timeouts
+
+A cycle has two separate clocks:
+
+- `admissionTimeoutMs` (default 30 seconds) limits how long one ticket waits in the queue. When it runs out, the cycle ends with `AdmissionTimeoutError`.
+- `timeoutMs` (default 10 seconds) limits one attempt. It starts when `queryFn` is called, not while the ticket waits. When it runs out, the attempt fails with `AttemptTimeoutError` and the retry policy applies.
+
+A long queue therefore never eats into the time your source gets to answer.
+
+Admission errors end the cycle without calling `queryFn`. They are not attempts, and `shouldRetry` does not see them. The [errors reference](/reference/errors/#admission-errors) has the details.
+
+## Slots held by sources that ignore abort
+
+<Aside type="caution">
+  A permit returns when the `queryFn` promise settles, not when the attempt is aborted. If your
+  `queryFn` ignores `signal` and its promise never settles, that permit stays taken.
+</Aside>
+
+On timeout, pause, or dispose, Querykeep aborts the attempt's `signal` and ignores any late result. It cannot cancel the promise. Until the promise settles, the key, the provider slot, and the client slot stay taken. This keeps the rule "one physical call per key": the next cycle for that key waits in admission instead of overlapping the call that is still running. If the promise never settles, later cycles for that key fail with `AdmissionTimeoutError`.
+
+Pass `signal` to `fetch`, or to whatever your source accepts, so an abort ends the work.
+
+## Queries without a provider
+
+A query without `provider` only uses client capacity and the key check. Start spacing and cooldown do not apply to it. A standalone [`createQuery`](/reference/query/#createquery) has its own admission with room for one attempt and no provider.
+
+## Rules
+
+- Every attempt, retries included, needs a permit. The permit returns when the `queryFn` promise settles.
+- At most one attempt per key is in flight.
+- `minIntervalMs` and `cooldown` share one not-before time per provider. Cooldown only extends it.
+- A blocked ticket does not hold back another provider or another key.
+- Admission errors end the cycle and are not attempts.
+- Limits apply inside one client. Two clients share nothing.
+
+The [client reference](/reference/client/) lists every option and its default.
