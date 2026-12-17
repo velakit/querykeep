@@ -10,6 +10,31 @@ const base = '/querykeep';
 export default defineConfig({
   site: 'https://yarychh.github.io',
   base,
+  vite: {
+    plugins: [
+      {
+        // The site lives under the base path. In dev, send a bare `/` there instead of a 404.
+        // Astro puts its own base handler at the front of the stack in a post hook, so this
+        // plugin runs last (`enforce: 'post'`) and puts itself in front of that.
+        name: 'querykeep-dev-base-redirect',
+        apply: 'serve',
+        enforce: 'post',
+        configureServer(server) {
+          return () => {
+            server.middlewares.stack.unshift({
+              route: '',
+              handle: (request, response, next) => {
+                if (request.url !== '/') return next();
+
+                response.writeHead(302, { Location: `${base}/` });
+                response.end();
+              },
+            });
+          };
+        },
+      },
+    ],
+  },
   markdown: {
     remarkPlugins: [[remarkBaseLinks, { base }]],
   },
