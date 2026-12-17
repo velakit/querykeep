@@ -5,7 +5,19 @@ description: A single-process store for shared, observable snapshots of asynchro
 
 Querykeep keeps one in-memory snapshot per query and shares admission across the queries on a client. You pass plain options and subscribe to the streams the query already owns. Creating a query starts it. Unsubscribing does not stop it. [Why Querykeep](/why/) compares this with a timer and with TanStack Query.
 
-RxJS stays inside the library for scheduling, retries, and state. The quickstart does not use operators, subjects, or schedulers. The package is `querykeep`. It targets Node.js 22+, Bun, and modern browsers.
+RxJS is included for scheduling, retries, and state. The quickstart does not import operators, subjects, or schedulers. The package is `querykeep`. It targets Node.js 22+, Bun, and modern browsers.
+
+## Installation
+
+Install Querykeep:
+
+```sh
+npm install querykeep
+```
+
+You can also use `pnpm add querykeep`, `yarn add querykeep`, or `bun add querykeep`.
+
+## Quickstart
 
 ```ts
 import { createQueryClient } from 'querykeep';

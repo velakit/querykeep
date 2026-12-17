@@ -1,6 +1,6 @@
 {
   "name": "querykeep",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared in-memory snapshots of async sources, with admission and retries",
   "license": "MIT",
   "type": "module",
@@ -42,12 +42,11 @@
     "typecheck": "tsc -p tsconfig.check.json --noEmit",
     "check-types": "tsc -p tsconfig.check.json --noEmit"
   },
-  "peerDependencies": {
+  "dependencies": {
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@types/node": "^26.4.1",
-    "rxjs": "7.8.2",
     "typescript": "^6.0.3"
   },
   "engines": {

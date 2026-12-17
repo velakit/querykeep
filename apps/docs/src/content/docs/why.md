@@ -24,7 +24,7 @@ You still write `queryFn`. The library does not know HTTP, GraphQL, or your sche
 | A queue of tasks, with no snapshot, no key, and no retained last success                                            | `p-queue` plus `p-retry` |
 | A single `setInterval` around one call                                                                              | A timer is enough        |
 
-Querykeep assumes an RxJS peer dependency. The quickstart does not use operators. `refreshOn$`, `enabled$`, and `select` are the places RxJS shows up in your code. If you do not want that dependency, TanStack Query core is the more usual choice, and it does not share a provider admission budget across queries.
+Querykeep includes RxJS as a runtime dependency. The quickstart does not import it. `refreshOn$`, `enabled$`, and stream composition are the places where you may use RxJS directly. If you do not want RxJS in your dependency tree, TanStack Query core is the more usual choice, and it does not share a provider admission budget across queries.
 
 ## What this alpha will not grow into
 

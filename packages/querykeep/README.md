@@ -1,5 +1,7 @@
 # Querykeep
 
+[Documentation](https://yarychh.github.io/querykeep/) · [npm](https://www.npmjs.com/package/querykeep) · [API reference](https://yarychh.github.io/querykeep/reference/api/) · [GitHub](https://github.com/yarychh/querykeep)
+
 Querykeep keeps a shared, in-memory snapshot of an asynchronous source and polls it on a schedule you set. One client shares concurrency, start spacing, and cooldown across queries, so several readers can observe the same key without each running its own timer. A `setInterval` plus a variable does not share a provider budget, keep a single in-flight call per key, or retain the last success across retries.
 
 - One canonical key has one in-flight call. Readers share the snapshot.
@@ -9,11 +11,15 @@ Querykeep keeps a shared, in-memory snapshot of an asynchronous source and polls
 
 Use it from a service, worker, dashboard, or SDK that polls a rate-limited source. TanStack Query is the better fit when you want a component cache, stale time, focus revalidation, or framework bindings. Querykeep does not do those.
 
-RxJS is a peer dependency. It stays inside the library for scheduling, retries, and state. The quickstart does not use operators, subjects, or schedulers.
+RxJS is included as a runtime dependency. It stays inside the library for scheduling, retries, and state. The quickstart does not import operators, subjects, or schedulers.
+
+## Installation
 
 ```sh
-npm install querykeep rxjs
+npm install querykeep
 ```
+
+You can also use `pnpm add querykeep`, `yarn add querykeep`, or `bun add querykeep`.
 
 Node 22+ is the declared consumer runtime. The public build uses DOM and ES2023 types only, so a browser project does not need `@types/node`. Browsers need `AbortSignal.any` (Chrome 116, Firefox 124, Safari 17.4) and ES2023.
 
