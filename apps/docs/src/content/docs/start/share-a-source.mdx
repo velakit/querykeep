@@ -1,0 +1,116 @@
+---
+title: Share a rate-limited source
+description: Poll several stops through one rate-limited provider, handle a 429 with a cooldown, and combine the stops into one board.
+---
+
+import Steps from '../../../components/Steps.astro';
+
+In this tutorial you poll three stops from one transit API that allows two requests at a time and answers 429 when you go faster. At the end the three queries share that limit, back off together on a 429, and feed one combined departure board.
+
+It builds on the [Quickstart](/start/quickstart/). Start from a new file.
+
+<Steps>
+
+1. **Declare the provider.**
+
+   ```ts
+   import { createQueryClient } from 'querykeep';
+
+   const client = createQueryClient({
+     providers: {
+       transport: { concurrency: 2, minIntervalMs: 1_000 },
+     },
+   });
+   ```
+
+   A provider is a named group of queries that share limits. Every query you put in `transport` has at most two attempts in flight, and two attempts start at least 1 second apart.
+
+2. **Report a 429 to the client.**
+
+   ```ts
+   type Departure = { line: string; destination: string; dueAt: string };
+
+   async function fetchDepartures(stopId: string, signal: AbortSignal): Promise<Departure[]> {
+     const response = await fetch(`https://api.example.com/stops/${stopId}/departures`, { signal });
+
+     if (response.status === 429) {
+       const seconds = Number(response.headers.get('retry-after'));
+
+       client.cooldown('transport', seconds > 0 ? seconds * 1_000 : 5_000);
+       throw new Error('rate limited');
+     }
+
+     if (!response.ok) throw new Error(`departures ${response.status}`);
+
+     return (await response.json()) as Departure[];
+   }
+   ```
+
+   `client.cooldown()` tells the client that no `transport` attempt may start for that long. The `throw` marks this attempt as failed, so the query keeps its previous departures and retries later. This version reads `Retry-After` in seconds only; [Retry after a 429](/guides/rate-limits/) also handles the date form.
+
+3. **Create one query per stop.**
+
+   ```ts
+   const stops = ['stop-A', 'stop-B', 'stop-C'];
+
+   const queries = stops.map((stopId) =>
+     client.query({
+       key: ['departures', stopId],
+       provider: 'transport',
+       queryFn: ({ signal }) => fetchDepartures(stopId, signal),
+     }),
+   );
+   ```
+
+   All three queries want to start at once. The client lets `stop-A` start, starts `stop-B` 1 second later, and starts `stop-C` when the spacing and the two-request limit allow it. Each query then polls every 30 seconds.
+
+4. **Watch the queries take turns.**
+
+   ```ts
+   for (const query of queries) {
+     query.state$.subscribe((state) => {
+       console.log(query.key, state.phase, state.error ? 'error' : 'ok');
+     });
+   }
+   ```
+
+   You see `stop-B` and `stop-C` in `waiting` while `stop-A` is `fetching`. `waiting` is the time a query spends in the client's queue.
+
+   When the API answers 429, the query that got it shows `backoff` with `error`, and keeps its previous departures. Any other stop that wants to start stays in `waiting` until the cooldown ends, instead of sending more requests into the limit. So does the retry of the stop that got the 429. When the cooldown ends, the queued stops start one by one, 1 second apart. [Admission](/concepts/admission/#a-429-on-one-provider) shows this on a timeline.
+
+5. **Combine the stops into one board.**
+
+   ```ts
+   import { combineLatest, map } from 'rxjs';
+
+   const board$ = combineLatest(
+     queries.map((query) => query.select((state) => state.snapshot?.data)),
+   ).pipe(
+     map((lists) =>
+       lists.flatMap((list) => list ?? []).toSorted((a, b) => a.dueAt.localeCompare(b.dueAt)),
+     ),
+   );
+
+   board$.subscribe((board) => console.table(board));
+   ```
+
+   Each `select` view emits a stop's departures when they change. `combineLatest` merges the latest value of each, and the board is re-printed sorted by due time. A stop that fails keeps its last departures on the board.
+
+   RxJS is already installed with Querykeep. Add it to your own dependencies now that you import it: `npm install rxjs`.
+
+6. **Shut down.**
+
+   ```ts
+   client.dispose();
+   ```
+
+   The client closes its queue and disposes all three queries. `board$` completes once every query has completed.
+
+</Steps>
+
+## Next
+
+- [Admission](/concepts/admission/) explains concurrency, start spacing, and cooldown in detail.
+- [Retry after a 429](/guides/rate-limits/) parses both forms of `Retry-After` and covers long cooldowns.
+- [Combine queries](/guides/combine-queries/) has more ways to build views from several queries.
+- The [Live TfL board](/demo/live-board/) shows Querykeep polling Transport for London (TfL).

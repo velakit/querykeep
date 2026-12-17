@@ -30,7 +30,7 @@ Freshness helpers, fetch-on-read, subscriber-controlled polling, server endpoint
 - `client.dispose()` closes admission, then disposes every query. A queued wait records `AdmissionClosedError` and does not consult `shouldRetry`. An in-flight attempt keeps the existing error. A later `query()` throws.
 - A ready admission ticket does not take a queue slot when every queued ticket is ineligible. It does not jump a queued ticket that is already ready.
 - `receivedAt` follows `now`. Pacing and cooldown follow `elapsed`. `Date` and `Map` payloads keep their references.
-- Control methods called from a `state$` subscriber run after that notification. `refresh()` from that subscriber returns `false`; the deferred call still runs.
+- Control methods called while the query delivers a notification run after that notification. This covers `state$` (including its replay on subscribe), `select` views, `events$`, and live `snapshots$` emissions. The replay that `snapshots$` gives a new subscriber is not covered. `refresh()` called during a delivery returns `false`; the deferred call still runs.
 - `refresh()` returns `true` only when it delivers a trigger. Disposed, paused, blocked, not executing, or already in a cycle returns `false`.
 - `client.get` returns the live query or `undefined`. Its type argument is not checked. `query()` still throws on a duplicate key.
 - `Query.key` is the canonical id. Standalone `createQuery` uses the key `query` on a private admission object.

@@ -2,4 +2,11 @@
 
 Starlight site for Querykeep: <https://yarychh.github.io/querykeep/>.
 
-The pages restate the package README. Run `bun run dev` in this directory.
+The demos import the library, so build it first:
+
+```sh
+bun run --filter querykeep build
+bun run dev
+```
+
+Write pages with the rules in [`.claude/skills/querykeep-docs`](../../.claude/skills/querykeep-docs/SKILL.md). Internal links are root-relative without the base path (`/concepts/admission/`); `src/plugins/remark-base-links.mjs` adds `/querykeep`, and `starlight-links-validator` fails the build on a broken link.

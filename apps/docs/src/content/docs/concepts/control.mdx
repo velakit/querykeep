@@ -1,0 +1,129 @@
+---
+title: Owners and control
+description: Who starts and stops a query, how pause, the enabled$ gate, refreshOn$, and dispose work, and calls made from a subscriber.
+---
+
+import TimingLanes from '../../../components/TimingLanes.astro';
+
+A query that stops when its last subscriber leaves is fragile: one component unmounts, and the badge in another corner of the screen goes stale. Querykeep separates the code that controls a query from the code that reads it. This page explains the controls and what each one does to a running cycle.
+
+## Owners and readers
+
+The **owner** is the code that creates the query and decides when it pauses, resumes, and ends. A **reader** is any code that subscribes to its streams or calls `state()`. Readers never change whether the query runs.
+
+| Call                                                   | Who calls it    |
+| ------------------------------------------------------ | --------------- |
+| `client.query()`, `createQuery()`                      | Owner           |
+| `pause()`, `resume()`, `dispose()`                     | Owner           |
+| `client.dispose()`                                     | Owner           |
+| `refresh()`                                            | Owner or reader |
+| `state$`, `snapshots$`, `events$`, `select`, `state()` | Reader          |
+
+`refresh()` is open to readers because it cannot start a second cycle: it is dropped when a cycle is already running. Put the owner where the lifetime is obvious, such as an app service, a module that lives as long as the page, or a worker.
+
+## Pause and resume
+
+`pause()` stops the query. `resume()` starts it again.
+
+```ts
+departures.pause();
+// later
+departures.resume();
+```
+
+When the query stops, the interval timer stops and the current cycle ends: a queued ticket leaves admission, a backoff ends, and the attempt's `signal` aborts. The phase becomes `idle`. The snapshot and the error stay as they were, and a result that arrives after the abort is ignored.
+
+When the query runs again, a cycle starts at once and a new interval timer starts from that moment. Ticks missed while paused are not replayed.
+
+Here `stop-A` polls every 5 seconds and is paused during its second attempt:
+
+<TimingLanes
+  span={20}
+  lanes={[
+    {
+      label: 'stop-A',
+      segments: [
+        { from: 0, to: 1.2, kind: 'fetching' },
+        { from: 1.2, to: 1.35, kind: 'success' },
+        { from: 5, to: 5.6, kind: 'fetching', note: 'aborted' },
+        { from: 11, to: 12.2, kind: 'fetching' },
+        { from: 12.2, to: 12.35, kind: 'success' },
+        { from: 16, to: 17.1, kind: 'fetching' },
+        { from: 17.1, to: 17.25, kind: 'success' },
+      ],
+    },
+  ]}
+  markers={[
+    { at: 5.6, label: 'pause()' },
+    { at: 11, label: 'resume()' },
+    { at: 16, label: 'tick' },
+  ]}
+  caption="pause() at 5.6 s aborts the attempt. No tick fires while paused. resume() at 11 s runs a cycle at once and restarts the timer, so the next tick is at 16 s."
+/>
+
+Pass `enabled: false` to create a query that starts paused. It runs its first cycle on `resume()`.
+
+## The gate: `enabled$`
+
+Some conditions live outside your code: the tab is hidden, the device is offline, the user signed out. `enabled$` is an observable gate for those. When it emits `false`, the query is `blocked`. When it emits `true`, the block lifts.
+
+```ts
+import { BehaviorSubject } from 'rxjs';
+
+const online$ = new BehaviorSubject(navigator.onLine);
+
+window.addEventListener('online', () => online$.next(true));
+window.addEventListener('offline', () => online$.next(false));
+
+const departures = client.query({
+  key: ['departures', 'stop-A'],
+  enabled$: online$,
+  queryFn: ({ signal }) => fetchDepartures('stop-A', signal),
+});
+```
+
+Blocking stops the query exactly like a pause. A `BehaviorSubject` delivers its value synchronously, so an offline device never starts the first cycle.
+
+The gate and the pause flag are independent. The query runs only when it is neither paused nor blocked. A `true` from `enabled$` does not clear a manual pause, so a user who paused updates keeps them paused when the network comes back.
+
+If `enabled$` completes, the last value stays. If it errors, the last value stays, and the error goes to `state.error` and `events$` as `triggerError`. The [pause-when-hidden guide](/guides/pause-when-hidden/) shows a complete gate.
+
+## Extra triggers: `refreshOn$`
+
+`refreshOn$` adds triggers from an observable, for example a "data changed" message from a server push. Each value acts like a `refresh()` call: it starts a cycle, or it is dropped with `busy` or `cannotRun`.
+
+A value that `refreshOn$` delivers during subscription, such as the current value of a `BehaviorSubject`, is ignored. The query already runs a first cycle when it starts, and that value would otherwise ask for a second one at the same moment.
+
+Completion of `refreshOn$` has no effect. An error goes to `state.error` and `events$` as `triggerError`, and polling continues.
+
+## Dispose
+
+`query.dispose()` ends a query for good. It stops the timer and the current cycle, ends the `enabled$` and `refreshOn$` subscriptions, sets `disposed: true`, and completes `state$`, `snapshots$`, and `events$`. The key becomes free, so a later `client.query()` can use it again.
+
+`client.dispose()` ends every query of a client. It closes admission first, so a cycle still waiting in the queue ends with `AdmissionClosedError` on `state.error`. Then it disposes each query. After that, `client.query()` throws.
+
+Neither call can cancel a promise. A `queryFn` that ignores `signal` keeps its admission slot until its promise settles. See [Admission](/concepts/admission/#slots-held-by-sources-that-ignore-abort).
+
+## Calls from inside a subscriber
+
+You can call `pause`, `resume`, `refresh`, and `dispose` from a subscriber of the same query. The call runs right after the current notification finishes, not in the middle of it:
+
+```ts
+departures.state$.subscribe((state) => {
+  // no more departures tonight: stop polling after this notification
+  if (state.snapshot?.data.length === 0) departures.pause();
+});
+```
+
+This keeps the order of states the same for every subscriber, and no stream completes in the middle of a delivery. Inside a notification, `refresh()` returns `false` because it cannot know the outcome yet. The deferred call still runs.
+
+## Rules
+
+- Readers never start or stop a query. Only `pause`, `resume`, the gate, and `dispose` do.
+- The query runs only when it is neither paused nor blocked.
+- Stopping aborts the current cycle and keeps the snapshot and the error.
+- Starting runs a cycle at once and restarts the interval timer.
+- Triggers while stopped are dropped, not queued.
+- Control calls from a subscriber run after that notification.
+
+The [Query reference](/reference/query/#pause-and-resume) has the exact behavior of each method.

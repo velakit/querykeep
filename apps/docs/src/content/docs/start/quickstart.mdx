@@ -1,0 +1,113 @@
+---
+title: Quickstart
+description: Install Querykeep, poll one source, read its state, refresh it on demand, and dispose it.
+---
+
+import Steps from '../../../components/Steps.astro';
+
+In this tutorial you poll the departures of one transit stop every 30 seconds and print them as they change. At the end you have a running query, two readers, a manual refresh, and a clean shutdown.
+
+You need Node.js 22 or later, Bun, or a modern browser, and a TypeScript project that uses ES modules.
+
+<Steps>
+
+1. **Install the package.**
+
+   ```sh
+   npm install querykeep
+   ```
+
+   `pnpm add querykeep`, `yarn add querykeep`, and `bun add querykeep` work too. RxJS comes with it as a dependency.
+
+2. **Create a client.**
+
+   ```ts
+   import { createQueryClient } from 'querykeep';
+
+   const client = createQueryClient();
+   ```
+
+   The client holds your queries and their shared limits. With no options it uses the defaults: a 30-second interval, a 10-second attempt timeout, and 3 attempts per cycle.
+
+3. **Write the function that reads the source.**
+
+   ```ts
+   type Departure = { line: string; destination: string; dueAt: string };
+
+   async function fetchDepartures(stopId: string, signal: AbortSignal): Promise<Departure[]> {
+     const response = await fetch(`https://api.example.com/stops/${stopId}/departures`, { signal });
+
+     if (!response.ok) throw new Error(`departures ${response.status}`);
+
+     return (await response.json()) as Departure[];
+   }
+   ```
+
+   Querykeep calls this for you. Throw on a failed response so Querykeep can retry it, and pass `signal` to `fetch` so a timeout or a pause cancels the request.
+
+4. **Create the query.**
+
+   ```ts
+   const departures = client.query({
+     key: ['departures', 'stop-A'],
+     queryFn: ({ signal }) => fetchDepartures('stop-A', signal),
+   });
+   ```
+
+   The query starts at once. Its first cycle runs as soon as the current synchronous code finishes, then every 30 seconds. You do not need a subscriber for it to run.
+
+   The key identifies the query on the client. Put every value that changes the result into it, here the stop.
+
+5. **Subscribe to its state.**
+
+   ```ts
+   departures.state$.subscribe((state) => {
+     console.log(state.phase, state.snapshot?.data.length ?? 'no data');
+   });
+   ```
+
+   `state$` delivers the current state at once, then every change. With four departures at the stop, the console shows:
+
+   ```text
+   idle no data
+   waiting no data
+   fetching no data
+   idle 4
+   ```
+
+   `waiting` means the cycle asks the client for permission to call your function, `fetching` means your function runs, and `idle` means the cycle is done. Every 30 seconds the same three phases repeat, and the previous departures stay in `snapshot` while the next ones load.
+
+6. **Add a reader for one value.**
+
+   ```ts
+   departures
+     .select((state) => state.snapshot?.data[0]?.line)
+     .subscribe((line) => console.log('next line:', line));
+   ```
+
+   `select` maps the state to one value and only emits when that value changes. The console shows `next line: undefined`, then the first line number once data arrives. Phase changes do not print anything here.
+
+7. **Refresh on demand.**
+
+   ```ts
+   const started = departures.refresh();
+   ```
+
+   `refresh()` starts a cycle now and returns `true`. If a cycle is already running, it returns `false` and does nothing: the running cycle already brings fresh data.
+
+8. **Shut down.**
+
+   ```ts
+   client.dispose();
+   ```
+
+   Disposing the client ends every query on it. `state$` delivers a last state with `disposed: true`, then completes. No more requests are sent.
+
+</Steps>
+
+## Next
+
+- [Share a rate-limited source](/start/share-a-source/) adds more stops, a shared limit, and 429 handling.
+- [How a query runs](/concepts/lifecycle/) explains cycles, retries, and phases.
+- [Reading state](/concepts/state/) compares `state$`, `select`, `snapshots$`, and `events$`.
+- The [Query reference](/reference/query/) lists every method.
