@@ -33,7 +33,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Build library
-        run: bun run --filter querykeep build
+        run: bun run --filter @velakit/querykeep build
 
       - name: Check formatting
         run: bun run fmt:check
@@ -42,7 +42,7 @@ jobs:
         run: bun run lint
 
       - name: Type-check source, examples, and tests
-        run: bun run --filter querykeep typecheck
+        run: bun run --filter @velakit/querykeep typecheck
 
       - name: Run tests
         run: bun test ./test

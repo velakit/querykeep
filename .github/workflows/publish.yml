@@ -70,9 +70,9 @@ jobs:
         id: registry
         run: |
           version="$(node -p "require('./packages/querykeep/package.json').version")"
-          if npm view "querykeep@$version" version >/dev/null 2>&1; then
+          if npm view "@velakit/querykeep@$version" version >/dev/null 2>&1; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "querykeep@$version is already published; skipping."
+            echo "@velakit/querykeep@$version is already published; skipping."
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi

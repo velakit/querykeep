@@ -1,4 +1,4 @@
-import { createQuery } from 'querykeep';
+import { createQuery } from '@velakit/querykeep';
 
 const query = createQuery({
   intervalMs: false,

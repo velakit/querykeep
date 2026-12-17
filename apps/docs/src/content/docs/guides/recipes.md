@@ -64,7 +64,7 @@ Hiding the tab sets `blocked`, aborts the active attempt, and keeps the snapshot
 `get` returns the live query or `undefined`. The type argument is not checked. `query()` throws if that key is already registered, so call `get` first. Two callers that both pass `get` and both reach `query()` on the same stack still hit the duplicate error, because the registry entry exists before `query()` returns.
 
 ```ts
-import type { Query } from 'querykeep';
+import type { Query } from '@velakit/querykeep';
 
 function departures(stopId: string): Query<Departure[]> {
   const key = ['departures', stopId] as const;
@@ -88,7 +88,7 @@ The hook subscribes to a query the client already owns. Unsubscribing on unmount
 
 ```tsx
 import { useEffect, useState } from 'react';
-import type { Query, QueryState } from 'querykeep';
+import type { Query, QueryState } from '@velakit/querykeep';
 
 function useQueryState<T>(query: Query<T>): QueryState<T> {
   const [state, setState] = useState(() => query.state());

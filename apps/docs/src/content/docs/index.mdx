@@ -8,7 +8,7 @@ Querykeep keeps one in-memory snapshot per query and shares admission across the
 RxJS stays inside the library for scheduling, retries, and state. The quickstart does not use operators, subjects, or schedulers. The package is `querykeep`. It targets Node.js 22+, Bun, and modern browsers.
 
 ```ts
-import { createQueryClient } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
 
 type Departure = { line: string; when: string };
 

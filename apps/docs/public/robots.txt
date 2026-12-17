@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yarychh.github.io/querykeep/sitemap-index.xml
+Sitemap: https://velakit.github.io/querykeep/sitemap-index.xml

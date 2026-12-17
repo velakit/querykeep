@@ -18,13 +18,13 @@ From the repository root:
 
 ```bash
 bun install
-bun run --filter querykeep test
-bun run --filter querykeep typecheck
-bun run --filter querykeep build
-bun run --filter querykeep demo
+bun run --filter @velakit/querykeep test
+bun run --filter @velakit/querykeep typecheck
+bun run --filter @velakit/querykeep build
+bun run --filter @velakit/querykeep demo
 ```
 
-`bun run --filter querykeep demo` polls a few VBB stops and prints departures until Ctrl+C.
+`bun run --filter @velakit/querykeep demo` polls a few VBB stops and prints departures until Ctrl+C.
 
 From `packages/querykeep`, the same checks are `bun run typecheck`, `bun run build`, `bun test ./test`, and `bun run demo`. `tsc` compiles `src/` to `dist/`. Node 22+ is the declared consumer runtime. The public build uses DOM and ES2023 types only, so a browser project does not need `@types/node`.
 
