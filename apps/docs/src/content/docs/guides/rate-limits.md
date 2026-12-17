@@ -6,7 +6,7 @@ description: Parse Retry-After and hold back one provider without stopping the o
 Use this when your source answers `429 Too Many Requests` with a `Retry-After` header and you want every query that uses that source to wait, while queries for other sources keep running.
 
 ```ts
-import { createQueryClient } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
 
 type Departure = { line: string; destination: string; dueAt: string };
 

@@ -1,5 +1,5 @@
-import { createQueryClient, exponentialBackoff } from 'querykeep';
-import type { ClientQueryConfig, Query, QueryEvent, QueryState } from 'querykeep';
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
+import type { ClientQueryConfig, Query, QueryEvent, QueryState } from '@velakit/querykeep';
 
 import { BUS_COLOR, HttpError, LINE_COLORS, STOPS, fetchArrivals } from './tfl';
 import type { Arrival, Board, Stop } from './tfl';

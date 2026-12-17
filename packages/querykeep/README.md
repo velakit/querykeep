@@ -2,7 +2,7 @@
 
 Shared in-memory snapshots of async sources, with admission and retries.
 
-[Documentation](https://yarychh.github.io/querykeep/) · [Live demo](https://yarychh.github.io/querykeep/demo/playground/) · [API reference](https://yarychh.github.io/querykeep/reference/client/) · [GitHub](https://github.com/yarychh/querykeep)
+[Documentation](https://velakit.github.io/querykeep/) · [Live demo](https://velakit.github.io/querykeep/demo/playground/) · [API reference](https://velakit.github.io/querykeep/reference/client/) · [GitHub](https://github.com/velakit/querykeep)
 
 Querykeep polls an asynchronous source on a schedule and keeps the last good result, the error, and the phase in one place. One client shares concurrency, start spacing, and cooldown across all its queries, so many readers in one process can watch a rate-limited source without each running its own timer.
 
@@ -21,15 +21,15 @@ Querykeep polls an asynchronous source on a schedule and keeps the last good res
 ## Install
 
 ```sh
-npm install querykeep
+npm install @velakit/querykeep
 ```
 
-`pnpm add querykeep`, `yarn add querykeep`, and `bun add querykeep` also work. Querykeep runs on Node.js 22+, Bun, and browsers with `AbortSignal.any` (Chrome 116, Firefox 124, Safari 17.4).
+`pnpm add @velakit/querykeep`, `yarn add @velakit/querykeep`, and `bun add @velakit/querykeep` also work. Querykeep runs on Node.js 22+, Bun, and browsers with `AbortSignal.any` (Chrome 116, Firefox 124, Safari 17.4).
 
 ## Example
 
 ```ts
-import { createQueryClient } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
 
 type Departure = { line: string; destination: string; dueAt: string };
 
@@ -57,12 +57,12 @@ The query starts when you create it. Subscribing does not fetch, and unsubscribi
 
 ## Learn more
 
-- [Quickstart](https://yarychh.github.io/querykeep/start/quickstart/) — one query, step by step.
-- [Share a rate-limited source](https://yarychh.github.io/querykeep/start/share-a-source/) — providers, spacing, and cooldown.
-- [Concepts](https://yarychh.github.io/querykeep/concepts/lifecycle/) — how a query runs and how admission decides.
-- [Guides](https://yarychh.github.io/querykeep/guides/rate-limits/) — `Retry-After`, persistence, React, Angular, and more.
-- [Reference](https://yarychh.github.io/querykeep/reference/client/) — every export and option.
-- [Contract](https://github.com/yarychh/querykeep/blob/main/packages/querykeep/CONTRACT.md) — the normative rules.
+- [Quickstart](https://velakit.github.io/querykeep/start/quickstart/) — one query, step by step.
+- [Share a rate-limited source](https://velakit.github.io/querykeep/start/share-a-source/) — providers, spacing, and cooldown.
+- [Concepts](https://velakit.github.io/querykeep/concepts/lifecycle/) — how a query runs and how admission decides.
+- [Guides](https://velakit.github.io/querykeep/guides/rate-limits/) — `Retry-After`, persistence, React, Angular, and more.
+- [Reference](https://velakit.github.io/querykeep/reference/client/) — every export and option.
+- [Contract](https://github.com/velakit/querykeep/blob/main/packages/querykeep/CONTRACT.md) — the normative rules.
 
 ## License
 

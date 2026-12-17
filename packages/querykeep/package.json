@@ -1,5 +1,5 @@
 {
-  "name": "querykeep",
+  "name": "@velakit/querykeep",
   "version": "0.1.1",
   "description": "Shared in-memory snapshots of async sources, with admission and retries",
   "license": "MIT",
@@ -7,12 +7,12 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yarychh/querykeep.git",
+    "url": "git+https://github.com/velakit/querykeep.git",
     "directory": "packages/querykeep"
   },
-  "homepage": "https://yarychh.github.io/querykeep/",
+  "homepage": "https://velakit.github.io/querykeep/",
   "bugs": {
-    "url": "https://github.com/yarychh/querykeep/issues"
+    "url": "https://github.com/velakit/querykeep/issues"
   },
   "publishConfig": {
     "access": "public"

@@ -1,11 +1,11 @@
 # Docs
 
-Starlight site for Querykeep: <https://yarychh.github.io/querykeep/>.
+Starlight site for Querykeep: <https://velakit.github.io/querykeep/>.
 
 The demos import the library, so build it first:
 
 ```sh
-bun run --filter querykeep build
+bun run --filter @velakit/querykeep build
 bun run dev
 ```
 

@@ -23,7 +23,7 @@ These boards poll the Transport for London (TfL) Unified API from your browser a
 One client owns the limits. Each board is one query on the `tfl` provider, with a 30-second interval that matches TfL's cache. The full source is in `apps/docs/src/components/tfl/`.
 
 ```ts
-import { createQueryClient, exponentialBackoff } from 'querykeep';
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
 
 const client = createQueryClient({
   providers: { tfl: { concurrency: 2, minIntervalMs: 800 } },

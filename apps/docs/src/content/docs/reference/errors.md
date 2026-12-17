@@ -12,7 +12,7 @@ import {
   AdmissionTimeoutError,
   AttemptTimeoutError,
   IllegalTransitionError,
-} from 'querykeep';
+} from '@velakit/querykeep';
 ```
 
 ## Errors on `state.error`

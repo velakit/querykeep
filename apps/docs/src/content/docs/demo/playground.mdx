@@ -24,7 +24,7 @@ Each lane is one query. The amber line is now. The two lanes at the bottom are p
 The client limits come from the controls. Concurrency, provider limits, and the interval are fixed when you create a client, so **Apply** calls `client.dispose()` and creates a new one.
 
 ```ts
-import { createQueryClient, exponentialBackoff } from 'querykeep';
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
 
 const client = createQueryClient({
   concurrency: settings.concurrency,

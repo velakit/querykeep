@@ -8,7 +8,7 @@ const base = '/querykeep';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://yarychh.github.io',
+  site: 'https://velakit.github.io',
   base,
   vite: {
     plugins: [
@@ -76,11 +76,11 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/yarychh/querykeep',
+          href: 'https://github.com/velakit/querykeep',
         },
       ],
       editLink: {
-        baseUrl: 'https://github.com/yarychh/querykeep/edit/main/apps/docs/',
+        baseUrl: 'https://github.com/velakit/querykeep/edit/main/apps/docs/',
       },
       lastUpdated: true,
       sidebar: [

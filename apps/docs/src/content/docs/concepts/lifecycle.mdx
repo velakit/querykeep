@@ -65,7 +65,7 @@ A cycle makes up to `retry.maxAttempts` attempts. The first attempt counts. Betw
 This query retries twice with an exponential delay:
 
 ```ts
-import { createQueryClient, exponentialBackoff } from 'querykeep';
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
 
 const client = createQueryClient({
   providers: { transport: { minIntervalMs: 1_000 } },

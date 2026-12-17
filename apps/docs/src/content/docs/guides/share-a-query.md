@@ -6,8 +6,8 @@ description: Get the live query for a key, or create it, so every module reads t
 Use this when several modules need the same data, such as a departures board and a "next train" badge for one stop, and you want them to share one polling loop instead of each creating its own. A second `client.query()` with the same key throws, so look the query up first.
 
 ```ts
-import { createQueryClient } from 'querykeep';
-import type { Query } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
+import type { Query } from '@velakit/querykeep';
 
 type Departure = { line: string; destination: string; dueAt: string };
 

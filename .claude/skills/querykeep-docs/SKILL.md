@@ -41,7 +41,7 @@ Base the language on ASD-STE100, applied at about 80%: strict for rules, relaxed
 **Always**
 
 - Use the active voice and the present tense. "`dispose()` completes `state$`." not "`state$` will be completed".
-- Address the reader as "you". Name the library "Querykeep" in prose and `querykeep` only as the package name.
+- Address the reader as "you". Name the library "Querykeep" in prose and `@velakit/querykeep` only as the package name.
 - Use one term for one concept, exactly as in the glossary. Do not swap "cycle" for "run", "request", or "fetch".
 - Put one rule in one sentence. A rule sentence has at most about 20 words.
 - Start a section with what the reader gets or why it matters. Put the edge cases after the main path.
@@ -74,7 +74,7 @@ Base the language on ASD-STE100, applied at about 80%: strict for rules, relaxed
 
 ## 4. Code in docs
 
-- Every snippet must type-check against the public API in `packages/querykeep/src/index.ts`. Import from `querykeep`, never from a source path.
+- Every snippet must type-check against the public API in `packages/querykeep/src/index.ts`. Import from `@velakit/querykeep`, never from a source path.
 - Show imports in the first runnable snippet of a page. Later snippets may omit them. Type signatures on reference pages are not runnable snippets and need no imports.
 - A helper that the snippet does not define is declared, not implied: `declare function render(board: Departure[]): void;` — or named so its role is obvious and listed once in prose.
 - Format with the repo Prettier config (100 columns, single quotes, trailing commas).

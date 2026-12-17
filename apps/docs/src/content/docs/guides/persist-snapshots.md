@@ -6,7 +6,7 @@ description: Restore a saved snapshot before the first fetch, and save every new
 Use this when a reload needs to show the last known departures at once, instead of an empty board until the first response arrives. Querykeep has no storage of its own: you restore into `initialSnapshot` and save from `snapshots$`.
 
 ```ts
-import type { Snapshot } from 'querykeep';
+import type { Snapshot } from '@velakit/querykeep';
 
 type Departure = { line: string; destination: string; dueAt: string };
 

@@ -17,7 +17,7 @@ Structure, in this order and nothing else:
 7. `## Learn more` — links to Quickstart, Concepts, Guides, Reference, Demo.
 8. `## License`.
 
-Target: under 100 lines. Every detailed rule belongs on the site. Links are absolute (`https://yarychh.github.io/querykeep/...`) because npm does not resolve relative links.
+Target: under 100 lines. Every detailed rule belongs on the site. Links are absolute (`https://velakit.github.io/querykeep/...`) because npm does not resolve relative links.
 
 ## `README.md` (repository root) — GitHub visitors and contributors
 

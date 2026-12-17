@@ -6,8 +6,8 @@ description: Turn attempt, retry, and trigger events into logs and metrics, tagg
 Use this when you need to know how polling behaves in production: how long attempts take, how often they fail, and whether triggers are being dropped. `state$` tells you where a query is now. `events$` tells you what happened, one fact at a time.
 
 ```ts
-import { AdmissionTimeoutError } from 'querykeep';
-import type { Query } from 'querykeep';
+import { AdmissionTimeoutError } from '@velakit/querykeep';
+import type { Query } from '@velakit/querykeep';
 
 function instrument<T>(query: Query<T>): void {
   let startedAt: number | undefined;

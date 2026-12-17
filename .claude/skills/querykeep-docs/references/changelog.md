@@ -35,5 +35,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 - First line: one sentence that says what the release is for.
 - Then the changelog section for that version, copied unchanged.
-- Then an install line: `npm install querykeep@x.y.z`.
+- Then an install line: `npm install @velakit/querykeep@x.y.z`.
 - No emoji headings, no thanks section unless there are outside contributors to thank by handle.

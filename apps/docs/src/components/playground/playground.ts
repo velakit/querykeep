@@ -1,5 +1,9 @@
-import { AdmissionClosedError, AdmissionOverflowError, AdmissionTimeoutError } from 'querykeep';
-import type { Query, QueryEvent, QueryState } from 'querykeep';
+import {
+  AdmissionClosedError,
+  AdmissionOverflowError,
+  AdmissionTimeoutError,
+} from '@velakit/querykeep';
+import type { Query, QueryEvent, QueryState } from '@velakit/querykeep';
 
 import { createBoard, MAX_ATTEMPTS, STOPS } from './setup';
 import type { Board, ClientSettings, LineStatus, Provider } from './setup';

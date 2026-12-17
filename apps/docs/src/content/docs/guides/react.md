@@ -7,7 +7,7 @@ Use this to render a query in React. Querykeep has no React package. A hook of a
 
 ```ts
 import { useEffect, useState } from 'react';
-import type { Query, QueryState } from 'querykeep';
+import type { Query, QueryState } from '@velakit/querykeep';
 
 export function useQueryState<T>(query: Query<T>): QueryState<T> {
   const [state, setState] = useState(() => query.state());

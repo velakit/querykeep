@@ -8,8 +8,8 @@ Use this to show a query in an Angular app. A root service owns the client and i
 ```ts
 import { Injectable } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
-import { createQueryClient } from 'querykeep';
-import type { Query } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
+import type { Query } from '@velakit/querykeep';
 
 type Departure = { line: string; destination: string; dueAt: string };
 

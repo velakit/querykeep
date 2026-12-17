@@ -1,6 +1,6 @@
 # Docs site (`apps/docs`)
 
-Starlight on Astro, deployed to `https://yarychh.github.io/querykeep/`.
+Starlight on Astro, deployed to `https://velakit.github.io/querykeep/`.
 
 ## Information architecture
 
@@ -98,5 +98,5 @@ Asides: `note` for context, `tip` for a better alternative, `caution` for behavi
 - [ ] The page is in the sidebar.
 - [ ] `title` and `description` are set; description is one sentence.
 - [ ] Internal links are root-relative and end with `/`.
-- [ ] Code imports from `querykeep` and uses the glossary's example domain.
+- [ ] Code imports from `@velakit/querykeep` and uses the glossary's example domain.
 - [ ] The docs build passes.

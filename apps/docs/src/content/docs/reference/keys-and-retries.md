@@ -27,7 +27,7 @@ Returns the canonical key string. `query.key` and the client registry use it.
 - The result is `JSON.stringify` of the normalized key.
 
 ```ts
-import { keyId } from 'querykeep';
+import { keyId } from '@velakit/querykeep';
 
 keyId(['departures', 'stop-A']); // '["departures","stop-A"]'
 ```
@@ -107,7 +107,7 @@ Returns a `delayMs` function.
 - Throws `Invalid baseMs`, `Invalid capMs`, or `Invalid jitter` for values outside 0 to 2147483647 or an unknown jitter.
 
 ```ts
-import { exponentialBackoff } from 'querykeep';
+import { exponentialBackoff } from '@velakit/querykeep';
 
 const delayMs = exponentialBackoff({ baseMs: 1_000, capMs: 8_000, jitter: 'none' });
 // retryNumber 1, 2, 3, 4, 5 → 1_000, 2_000, 4_000, 8_000, 8_000

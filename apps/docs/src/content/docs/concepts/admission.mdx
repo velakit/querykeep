@@ -22,7 +22,7 @@ An eligible ticket is granted a **permit** and `queryFn` is called. While a tick
 A **provider** is a named group of queries that share limits, one per upstream API. You declare providers on the client and name one on each query:
 
 ```ts
-import { createQueryClient } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
 
 const client = createQueryClient({
   concurrency: 4,

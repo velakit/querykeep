@@ -1,5 +1,5 @@
-import { createQueryClient, exponentialBackoff } from 'querykeep';
-import type { Query, QueryClient } from 'querykeep';
+import { createQueryClient, exponentialBackoff } from '@velakit/querykeep';
+import type { Query, QueryClient } from '@velakit/querykeep';
 
 import { HttpError, RateLimitedError } from './upstream';
 import type { Departure, Upstream } from './upstream';

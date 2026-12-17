@@ -2,9 +2,9 @@
 
 Shared in-memory snapshots of async sources, with admission and retries.
 
-[Documentation](https://yarychh.github.io/querykeep/) · [Live demo](https://yarychh.github.io/querykeep/demo/playground/) · [npm](https://www.npmjs.com/package/querykeep) · [API reference](https://yarychh.github.io/querykeep/reference/client/) · [License](LICENSE)
+[Documentation](https://velakit.github.io/querykeep/) · [Live demo](https://velakit.github.io/querykeep/demo/playground/) · [npm](https://www.npmjs.com/package/@velakit/querykeep) · [API reference](https://velakit.github.io/querykeep/reference/client/) · [License](LICENSE)
 
-Querykeep polls an asynchronous source on a schedule and keeps the last good result, the error, and the phase in one place. One client shares concurrency, start spacing, and cooldown across its queries. If you want to use the library, start with the [package README](packages/querykeep/README.md) or the [documentation](https://yarychh.github.io/querykeep/).
+Querykeep polls an asynchronous source on a schedule and keeps the last good result, the error, and the phase in one place. One client shares concurrency, start spacing, and cooldown across its queries. If you want to use the library, start with the [package README](packages/querykeep/README.md) or the [documentation](https://velakit.github.io/querykeep/).
 
 ## Repository layout
 
@@ -25,10 +25,10 @@ querykeep/
 
 ```sh
 bun install
-bun run --filter querykeep test
-bun run --filter querykeep typecheck
-bun run --filter querykeep build
-bun run --filter querykeep demo   # polls a few VBB stops until Ctrl+C
+bun run --filter @velakit/querykeep test
+bun run --filter @velakit/querykeep typecheck
+bun run --filter @velakit/querykeep build
+bun run --filter @velakit/querykeep demo   # polls a few VBB stops until Ctrl+C
 ```
 
 Lint and format from the root with `bun run lint` and `bun run fmt`.
@@ -36,7 +36,7 @@ Lint and format from the root with `bun run lint` and `bun run fmt`.
 To work on the docs site, build the library once (the demos import it), then start the dev server:
 
 ```sh
-bun run --filter querykeep build
+bun run --filter @velakit/querykeep build
 bun run --filter docs dev
 ```
 
