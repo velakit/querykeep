@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://yarychh.github.io',
+  site: 'https://velakit.github.io',
   base: '/querykeep',
   integrations: [
     starlight({
@@ -14,7 +14,7 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/yarychh/querykeep',
+          href: 'https://github.com/velakit/querykeep',
         },
       ],
       sidebar: [

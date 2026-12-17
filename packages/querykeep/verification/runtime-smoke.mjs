@@ -1,4 +1,4 @@
-import { createQuery, keyId } from 'querykeep';
+import { createQuery, keyId } from '@velakit/querykeep';
 
 const id = keyId(['smoke']);
 

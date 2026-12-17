@@ -12,7 +12,7 @@ Use it from a service, worker, dashboard, or SDK that polls a rate-limited sourc
 RxJS is a peer dependency. It stays inside the library for scheduling, retries, and state. The quickstart does not use operators, subjects, or schedulers.
 
 ```sh
-npm install querykeep rxjs
+npm install @velakit/querykeep rxjs
 ```
 
 Node 22+ is the declared consumer runtime. The public build uses DOM and ES2023 types only, so a browser project does not need `@types/node`. Browsers need `AbortSignal.any` (Chrome 116, Firefox 124, Safari 17.4) and ES2023.
@@ -20,7 +20,7 @@ Node 22+ is the declared consumer runtime. The public build uses DOM and ES2023 
 ## Quickstart
 
 ```ts
-import { createQueryClient } from 'querykeep';
+import { createQueryClient } from '@velakit/querykeep';
 
 type Departure = { line: string; when: string };
 

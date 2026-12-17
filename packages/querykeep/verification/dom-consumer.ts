@@ -10,7 +10,7 @@ import {
   type QueryConfig,
   type QueryState,
   type Snapshot,
-} from 'querykeep';
+} from '@velakit/querykeep';
 
 const delay = exponentialBackoff({ baseMs: 100, capMs: 1_000, jitter: 'none' });
 const id = keyId(['dom', { ok: true }]);
